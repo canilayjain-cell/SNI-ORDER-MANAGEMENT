@@ -61,6 +61,8 @@ export function deliveryDueInfo(deliveryStr?: string | null): { css: CSSProperti
 
 // WPC panels get a printing choice on each item
 export const isWpcPanel = (panel: string | null) => !!panel && /wpc/i.test(panel);
+export const isMicroCoatedDoor = (doorType: string | null) => doorType?.trim().toLowerCase() === "micro coated door";
+export const COATING_OPTIONS = ["Texture", "3D", "Glossy"] as const;
 export const PRINTING_OPTIONS = ["Single side", "Double side", "None"];
 
 export const PACKING_TYPES = ["Local", "Outstation"];

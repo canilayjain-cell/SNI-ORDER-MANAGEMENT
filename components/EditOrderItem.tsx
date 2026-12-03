@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useOptionLists } from "@/lib/hooks/useOptionLists";
 import { toast } from "@/lib/toast";
-import { isWpcPanel, orderLabel, PACKING_TYPES, PRINTING_OPTIONS } from "@/lib/format";
+import { COATING_OPTIONS, isMicroCoatedDoor, isWpcPanel, orderLabel, PACKING_TYPES, PRINTING_OPTIONS } from "@/lib/format";
 import { resizeImageToBlob } from "@/lib/image";
 import { uploadToBucket } from "@/lib/storage";
 import { askCustomThickness, fromMm, isCustomThickness, toMm, UNIT_LABEL, type Unit } from "@/lib/units";
@@ -33,6 +33,7 @@ export default function EditOrderItem({ order, onClose, onSaved }: { order: Orde
     panel: order.panel,
     printing: order.printing ?? "",
     doorType: order.door_type ?? "",
+    coatingOption: order.coating_option ?? "",
     designNumber: order.design_number ?? "",
     length: fromMm(order.length_mm, "in"),
     breadth: fromMm(order.breadth_mm, "in"),
@@ -82,6 +83,7 @@ export default function EditOrderItem({ order, onClose, onSaved }: { order: Orde
     if (!form.thick) { alert("Please select thickness."); return; }
     if (!form.panel) { alert("Please select panel."); return; }
     if (isWpcPanel(form.panel) && !form.printing) { alert("Please select printing."); return; }
+    if (isMicroCoatedDoor(form.doorType) && !form.coatingOption) { alert("Please select a coating option."); return; }
     if (!(parseFloat(form.length) > 0)) { alert("Please enter a valid length."); return; }
     if (!(parseFloat(form.breadth) > 0)) { alert("Please enter a valid breadth."); return; }
     if (!(parseInt(form.qty, 10) > 0)) { alert("Please enter a valid quantity."); return; }
@@ -117,6 +119,7 @@ export default function EditOrderItem({ order, onClose, onSaved }: { order: Orde
       p_photo_urls: [...keptPhotos, ...uploaded],
       p_printing: isWpcPanel(form.panel) ? form.printing : "",
       p_packing_type: form.packingType || null,
+      p_coating_option: isMicroCoatedDoor(form.doorType) ? form.coatingOption : "",
     });
     setSaving(false);
     if (error) { toast("Could not save changes: " + error.message); return; }
@@ -216,7 +219,11 @@ export default function EditOrderItem({ order, onClose, onSaved }: { order: Orde
               options={withCurrent(order.door_type, doorTypeOpts)}
               placeholder="Type or pick a door type…"
               emptyText="No door type matches"
-              onChange={(doorType) => patch({ doorType, designNumber: designNumbersFor(doorType).includes(form.designNumber) ? form.designNumber : "" })}
+              onChange={(doorType) => patch({
+                doorType,
+                coatingOption: isMicroCoatedDoor(doorType) ? form.coatingOption : "",
+                designNumber: designNumbersFor(doorType).includes(form.designNumber) ? form.designNumber : "",
+              })}
             />
           </div>
           <div className="field">
@@ -230,6 +237,17 @@ export default function EditOrderItem({ order, onClose, onSaved }: { order: Orde
             />
           </div>
         </div>
+        {isMicroCoatedDoor(form.doorType) && (
+          <div className="g2">
+            <div className="field">
+              <label>Coating option <span className="req">*</span></label>
+              <select value={form.coatingOption} onChange={(e) => patch({ coatingOption: e.target.value })}>
+                <option value="">Select...</option>
+                {COATING_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </div>
+          </div>
+        )}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, margin: "2px 0 10px" }}>
           <label style={{ fontSize: 12, fontWeight: 500, color: "var(--g600)" }}>Measurement unit</label>
           <div className="seg">

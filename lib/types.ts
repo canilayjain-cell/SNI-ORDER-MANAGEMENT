@@ -1,5 +1,6 @@
 export type Role = "admin" | "factory" | "sales" | "floor_manager";
 export type OrderStatus = "pending" | "in_progress" | "completed" | "dispatched" | "cancelled";
+export type BillingStatus = "unbilled" | "billed";
 
 export interface Profile {
   id: string;
@@ -32,6 +33,8 @@ export interface Order {
   printing: string | null;
   packing_type: string | null;
   door_type: string | null;
+  coating_option: "Texture" | "3D" | "Glossy" | null;
+  billing_status: BillingStatus;
   design_number: string | null;
   design_photo_url: string | null;
   length_mm: number;

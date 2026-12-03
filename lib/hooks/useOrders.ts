@@ -6,6 +6,7 @@ import type { Order } from "@/lib/types";
 export function useOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const supabase = createClient();
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
@@ -14,7 +15,10 @@ export function useOrders() {
       .from("orders")
       .select("*, order_photos(url)")
       .order("created_at", { ascending: false });
-    if (!error && data) {
+    if (error) {
+      setLoadError(error.message);
+    } else if (data) {
+      setLoadError(null);
       setOrders(
         data.map((o: any) => ({
           ...o,
@@ -47,5 +51,5 @@ export function useOrders() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
-  return { orders, loading, reload: load };
+  return { orders, loading, loadError, reload: load };
 }

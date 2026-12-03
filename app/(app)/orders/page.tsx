@@ -8,10 +8,10 @@ import { useAuth } from "@/components/AuthProvider";
 import { usePhotoViewer } from "@/components/PhotoViewer";
 import SearchSelect from "@/components/SearchSelect";
 import { toast } from "@/lib/toast";
-import { isWpcPanel, PACKING_TYPES, PRINTING_OPTIONS } from "@/lib/format";
+import { COATING_OPTIONS, isMicroCoatedDoor, isWpcPanel, PACKING_TYPES, PRINTING_OPTIONS } from "@/lib/format";
 import { askCustomThickness, isCustomThickness, toMm, UNIT_LABEL, type Unit } from "@/lib/units";
 import { useRouter } from "next/navigation";
-import { Camera, ImagePlus, Save, RotateCcw, X, Plus, Trash2 } from "lucide-react";
+import { Camera, ImagePlus, Save, RotateCcw, X, Plus, Trash2, Printer, Eye } from "lucide-react";
 import type { FloorManager } from "@/lib/types";
 
 interface FormPhoto { blob: Blob; previewUrl: string }
@@ -24,6 +24,7 @@ interface OrderItem {
   photos: FormPhoto[];
   notes: string;
   doorType: string;
+  coatingOption: string;
   designNumber: string;
   length: string;
   breadth: string;
@@ -35,7 +36,7 @@ interface OrderItem {
 // 1 sq ft = 92903.04 sq mm
 const SQMM_PER_SQFT = 92903.04;
 
-const blankItem = (): OrderItem => ({ assignedTo: "", photos: [], notes: "", thick: "", panel: "", printing: "", doorType: "", designNumber: "", length: "", breadth: "", qty: "1", unit: "in", design: "2D" });
+const blankItem = (): OrderItem => ({ assignedTo: "", photos: [], notes: "", thick: "", panel: "", printing: "", doorType: "", coatingOption: "", designNumber: "", length: "", breadth: "", qty: "1", unit: "in", design: "2D" });
 
 function itemSizeInfo(item: OrderItem) {
   const lmm = toMm(item.length, item.unit);
@@ -70,6 +71,7 @@ export default function NewOrderPage() {
   const [reminderDays, setReminderDays] = useState("2");
   const [packingType, setPackingType] = useState("");
   const [saving, setSaving] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const today = useMemo(
     () => new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
@@ -131,10 +133,10 @@ export default function NewOrderPage() {
   }
 
   function resetForm() {
-    setParty(""); setPartyOpen(false); setPlacedBy(""); setItems([blankItem()]); setDelivery(""); setReminderDays("2"); setPackingType("");
+    setParty(""); setPartyOpen(false); setPlacedBy(""); setItems([blankItem()]); setDelivery(""); setReminderDays("2"); setPackingType(""); setReviewOpen(false);
   }
 
-  async function handleSave() {
+  function reviewOrder() {
     const partyName = party.trim();
     if (!partyName) { alert("Please enter a party name."); return; }
     if (!placedBy) { alert("Please select who placed this order."); return; }
@@ -146,6 +148,7 @@ export default function NewOrderPage() {
       if (!it.thick) { alert(`Please select thickness${tag}.`); return; }
       if (!it.panel) { alert(`Please select panel${tag}.`); return; }
       if (isWpcPanel(it.panel) && !it.printing) { alert(`Please select printing${tag}.`); return; }
+      if (isMicroCoatedDoor(it.doorType) && !it.coatingOption) { alert(`Please select a coating option${tag}.`); return; }
       if (!(parseFloat(it.length) > 0)) { alert(`Please enter a valid length${tag}.`); return; }
       if (!(parseFloat(it.breadth) > 0)) { alert(`Please enter a valid breadth${tag}.`); return; }
       if (!(parseInt(it.qty, 10) > 0)) { alert(`Please enter a valid quantity${tag}.`); return; }
@@ -153,7 +156,11 @@ export default function NewOrderPage() {
     }
     if (!delivery) { alert("Please select a delivery date."); return; }
     if (!packingType) { alert("Please select the packing type."); return; }
+    setReviewOpen(true);
+  }
 
+  async function handleSave() {
+    const partyName = party.trim();
     setSaving(true);
     try {
       // resolve the party: reuse the exact stored name if it already exists
@@ -193,6 +200,7 @@ export default function NewOrderPage() {
           printing: isWpcPanel(it.panel) ? it.printing : "",
           packing_type: packingType,
           door_type: it.doorType,
+          coating_option: isMicroCoatedDoor(it.doorType) ? it.coatingOption : "",
           design_number: it.designNumber,
           length: toMm(it.length, it.unit),
           breadth: toMm(it.breadth, it.unit),
@@ -367,6 +375,7 @@ export default function NewOrderPage() {
                     const defaultPanel = doorTypeRow(doorType)?.default_panel;
                     updateItem(idx, {
                       doorType,
+                      coatingOption: isMicroCoatedDoor(doorType) ? it.coatingOption : "",
                       // a design from the previous door type can't stay selected
                       designNumber: designNumbersFor(doorType).includes(it.designNumber) ? it.designNumber : "",
                       // never replaces a panel someone already picked
@@ -407,6 +416,17 @@ export default function NewOrderPage() {
                 )}
               </div>
             </div>
+            {isMicroCoatedDoor(it.doorType) && (
+              <div className="g2">
+                <div className="field">
+                  <label>Coating option <span className="req">*</span></label>
+                  <select value={it.coatingOption} onChange={(e) => updateItem(idx, { coatingOption: e.target.value })}>
+                    <option value="">Select...</option>
+                    {COATING_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+                  </select>
+                </div>
+              </div>
+            )}
 
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, margin: "2px 0 10px" }}>
               <label style={{ fontSize: 12, fontWeight: 500, color: "var(--g600)" }}>Measurement unit</label>
@@ -519,14 +539,60 @@ export default function NewOrderPage() {
       </div>
 
       <div className="btn-group">
-        <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
-          {saving ? <span className="spin" /> : <Save size={14} />}
-          {saving ? "Saving..." : "Place order"}
+        <button className="btn btn-primary" onClick={reviewOrder} disabled={saving}>
+          <Eye size={14} /> Review &amp; print summary
         </button>
         <button className="btn" onClick={resetForm}>
           <RotateCcw size={14} /> Reset
         </button>
       </div>
+      {reviewOpen && (
+        <div className="summary-overlay" role="dialog" aria-modal="true" aria-labelledby="order-summary-title">
+          <div className="summary-panel">
+            <div className="summary-heading no-print">
+              <div>
+                <h2 id="order-summary-title">Order summary</h2>
+                <p>{party.trim()} · {items.length} {items.length === 1 ? "item" : "items"}</p>
+              </div>
+              <button type="button" className="btn btn-icon" aria-label="Close summary" onClick={() => setReviewOpen(false)}>
+                <X size={15} />
+              </button>
+            </div>
+            <section className="order-summary-print">
+              <h1>Order summary</h1>
+              <p className="summary-print-meta">Party: {party.trim()} · Order placed by: {placedBy}</p>
+              <div className="summary-table-wrap">
+                <table className="summary-table">
+                  <thead>
+                    <tr><th>Item</th><th>Door type</th><th>Design number</th><th>Coating option</th><th>Quantity</th></tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item, index) => (
+                      <tr key={index}>
+                        <td>{index + 1}</td>
+                        <td>{item.doorType || "—"}</td>
+                        <td>{item.designNumber || "—"}</td>
+                        <td>{item.coatingOption || "—"}</td>
+                        <td>{item.qty}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <div className="btn-group no-print">
+              <button type="button" className="btn" onClick={() => { document.body.classList.add("printing-order-summary"); window.addEventListener("afterprint", () => document.body.classList.remove("printing-order-summary"), { once: true }); setTimeout(() => window.print(), 50); }}>
+                <Printer size={14} /> Print summary
+              </button>
+              <button type="button" className="btn" onClick={() => setReviewOpen(false)}>Back to edit</button>
+              <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
+                {saving ? <span className="spin" /> : <Save size={14} />}
+                {saving ? "Placing order..." : "Confirm & place order"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {viewer}
     </div>
   );

@@ -128,6 +128,10 @@ role itself. Editing the browser's JavaScript cannot bypass this.
   and monthly output report from `supabase/schema.sql`. Existing databases
   must run `supabase/migration-024.sql` to add the dashboard data and
   admin-editable targets.
+- **Coating and billing**: run `supabase/migration-025.sql` on existing
+  databases. It stores the Micro Coated Door finish and adds the admin-only
+  Billing tab, which lists an order after all its items are dispatched or
+  cancelled and defaults it to Unbilled.
 - **Middleware** (`middleware.ts`) refreshes the Supabase session on every
   request and redirects signed-out users to `/login`, and redirects a
   signed-in user away from any tab their role can't reach.

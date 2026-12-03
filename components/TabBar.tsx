@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PlusCircle, ClipboardList, Truck, Table2, Settings, Users, Wrench, Boxes } from "lucide-react";
+import { PlusCircle, ClipboardList, Truck, Table2, Settings, Users, Wrench, Boxes, Receipt } from "lucide-react";
 import { routesFor } from "@/lib/roles";
 import type { Role } from "@/lib/types";
 
@@ -9,6 +9,7 @@ const TAB_META: Record<string, { label: string; icon: React.ElementType }> = {
   "/orders": { label: "New order", icon: PlusCircle },
   "/floor": { label: "Floor queue", icon: ClipboardList },
   "/dispatch": { label: "Dispatch", icon: Truck },
+  "/billing": { label: "Billing", icon: Receipt },
   "/worksheet": { label: "Worksheet", icon: Table2 },
   "/lists": { label: "Manage lists", icon: Settings },
   "/users": { label: "Manage users", icon: Users },

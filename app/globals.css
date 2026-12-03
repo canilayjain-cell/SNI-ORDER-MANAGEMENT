@@ -244,12 +244,40 @@ textarea{resize:vertical}
 .empty-block .t{font-weight:600;color:var(--g800);margin-bottom:3px}
 .empty-block .b{font-size:12.5px;max-width:320px;margin:0 auto}
 
+/* ORDER SUMMARY */
+.summary-overlay{position:fixed;inset:0;z-index:850;background:rgba(20,20,18,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+.summary-panel{background:var(--white);border:1px solid var(--g200);border-radius:var(--r-lg);box-shadow:0 8px 32px rgba(0,0,0,.2);padding:22px;width:100%;max-width:900px;max-height:90vh;overflow-y:auto}
+.summary-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.summary-heading h2{font-size:17px}
+.summary-heading p,.summary-print-meta{font-size:12px;color:var(--g600);margin-top:3px}
+.order-summary-print h1{font-size:20px;margin-bottom:5px}
+.summary-table-wrap{overflow-x:auto;border:1px solid var(--g200);border-radius:var(--r-md);margin-top:14px}
+.summary-table{width:100%;border-collapse:collapse;font-size:13px}
+.summary-table th,.summary-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--g100)}
+.summary-table th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--g600);background:var(--g100)}
+.summary-table tbody tr:last-child td{border-bottom:none}
+
+/* BILLING */
+.billing-list{display:flex;flex-direction:column;gap:12px}
+.billing-card{margin-bottom:0}
+.billing-order-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.billing-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.billing-status-field{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--g600)}
+.billing-items{margin-top:14px}
+.billing-items-table{min-width:560px}
+
 /* PRINT */
 @media print{
   .nav,.tab-bar,.no-print{display:none!important}
   body{background:white}
   .print-doc{display:block!important}
   .floor-page>:not(.print-doc){display:none!important}
+  body.printing-order-summary *{visibility:hidden!important}
+  body.printing-order-summary .order-summary-print,
+  body.printing-order-summary .order-summary-print *{visibility:visible!important}
+  body.printing-order-summary .summary-overlay{position:static;display:block;background:none;padding:0;overflow:visible}
+  body.printing-order-summary .summary-panel{position:static;max-width:none;max-height:none;overflow:visible;border:0;box-shadow:none;padding:0}
+  body.printing-order-summary .order-summary-print{position:absolute;left:0;top:0;width:100%;padding:0 10mm}
   @page{margin:20mm 18mm}
 }
 .print-doc{display:none}
