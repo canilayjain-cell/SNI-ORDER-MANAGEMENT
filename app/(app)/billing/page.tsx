@@ -14,11 +14,14 @@ interface BillingOrder {
   dispatchedAt: string | null;
 }
 
+type BillingFilter = "all" | BillingStatus;
+
 export default function BillingPage() {
   const { orders, loading, loadError, reload } = useOrders();
   const supabase = createClient();
   const [expanded, setExpanded] = useState<string[]>([]);
   const [updating, setUpdating] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<BillingFilter>("all");
 
   const billingOrders = useMemo(() => {
     const groups = new Map<string, Order[]>();
@@ -48,6 +51,13 @@ export default function BillingPage() {
       .sort((a, b) => (b.dispatchedAt ?? "").localeCompare(a.dispatchedAt ?? ""));
   }, [orders]);
 
+  const filteredOrders = useMemo(
+    () => statusFilter === "all"
+      ? billingOrders
+      : billingOrders.filter((order) => order.billingStatus === statusFilter),
+    [billingOrders, statusFilter]
+  );
+
   function toggleExpanded(orderNo: string) {
     setExpanded((current) => current.includes(orderNo)
       ? current.filter((value) => value !== orderNo)
@@ -73,6 +83,11 @@ export default function BillingPage() {
     }
   }
 
+  function confirmBillingStatusChange(orderNo: string, status: BillingStatus) {
+    if (status === "billed" && !window.confirm(`Confirm that order ${orderNo} has been billed?`)) return;
+    setBillingStatus(orderNo, status);
+  }
+
   return (
     <div className="page-inner page-wide">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexWrap: "wrap", gap: 10 }}>
@@ -87,6 +102,25 @@ export default function BillingPage() {
         </button>
       </div>
 
+      {!loading && !loadError && (
+        <div className="billing-filter-row">
+          <label htmlFor="billing-status-filter">Filter invoices</label>
+          <select
+            id="billing-status-filter"
+            className="status-sel"
+            value={statusFilter}
+            onChange={(event) => {
+              const value = event.target.value;
+              setStatusFilter(value === "billed" || value === "unbilled" ? value : "all");
+            }}
+          >
+            <option value="all">All invoices</option>
+            <option value="unbilled">Unbilled</option>
+            <option value="billed">Billed</option>
+          </select>
+        </div>
+      )}
+
       {loading ? (
         <div className="empty-block">Loading dispatched orders...</div>
       ) : loadError ? (
@@ -99,9 +133,14 @@ export default function BillingPage() {
           <div className="t">No orders ready for billing</div>
           <div className="b">Orders appear after all items have been dispatched or cancelled.</div>
         </div>
+      ) : filteredOrders.length === 0 ? (
+        <div className="empty-block">
+          <div className="t">No {statusFilter} invoices</div>
+          <div className="b">Change the filter to view invoices with another billing status.</div>
+        </div>
       ) : (
         <div className="billing-list">
-          {billingOrders.map((order) => {
+          {filteredOrders.map((order) => {
             const isExpanded = expanded.includes(order.orderNo);
             return (
               <section className="card billing-card" key={order.orderNo}>
@@ -124,7 +163,7 @@ export default function BillingPage() {
                         className="status-sel"
                         value={order.billingStatus}
                         disabled={updating === order.orderNo}
-                        onChange={(event) => setBillingStatus(order.orderNo, event.target.value === "billed" ? "billed" : "unbilled")}
+                        onChange={(event) => confirmBillingStatusChange(order.orderNo, event.target.value === "billed" ? "billed" : "unbilled")}
                       >
                         <option value="unbilled">Unbilled</option>
                         <option value="billed">Billed</option>
