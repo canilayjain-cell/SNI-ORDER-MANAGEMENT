@@ -265,6 +265,10 @@ textarea{resize:vertical}
 .billing-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .billing-status-field{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--g600)}
 .billing-items{margin-top:14px}
+.billing-bulk{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap}
+.billing-check{display:flex;align-items:center;gap:6px;cursor:pointer}
+.billing-order-info{display:flex;align-items:flex-start;gap:12px}
+.billing-select{margin-top:3px;width:16px;height:16px;cursor:pointer}
 .billing-items-table{min-width:560px}
 
 /* PRINT */

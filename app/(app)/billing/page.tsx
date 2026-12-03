@@ -22,6 +22,8 @@ export default function BillingPage() {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [updating, setUpdating] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<BillingFilter>("all");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkUpdating, setBulkUpdating] = useState(false);
 
   const billingOrders = useMemo(() => {
     const groups = new Map<string, Order[]>();
@@ -57,6 +59,51 @@ export default function BillingPage() {
       : billingOrders.filter((order) => order.billingStatus === statusFilter),
     [billingOrders, statusFilter]
   );
+
+  const selectableOrders = useMemo(
+    () => filteredOrders.filter((order) => order.billingStatus === "unbilled").map((order) => order.orderNo),
+    [filteredOrders]
+  );
+  const visibleSelected = selected.filter((orderNo) => selectableOrders.includes(orderNo));
+  const allSelected = selectableOrders.length > 0 && visibleSelected.length === selectableOrders.length;
+
+  function toggleSelected(orderNo: string) {
+    setSelected((current) => current.includes(orderNo)
+      ? current.filter((value) => value !== orderNo)
+      : [...current, orderNo]);
+  }
+
+  function toggleSelectAll() {
+    setSelected(allSelected ? [] : selectableOrders);
+  }
+
+  async function bulkMarkBilled() {
+    const orderNos = visibleSelected;
+    if (orderNos.length === 0) return;
+    if (!window.confirm(`Confirm that ${orderNos.length} ${orderNos.length === 1 ? "order has" : "orders have"} been billed?`)) return;
+    setBulkUpdating(true);
+    const failed: string[] = [];
+    try {
+      for (const orderNo of orderNos) {
+        const { error } = await supabase.rpc("set_order_billing_status", {
+          p_order_no: orderNo,
+          p_status: "billed",
+        });
+        if (error) failed.push(`${orderNo}: ${error.message}`);
+      }
+      if (failed.length) {
+        toast(`${orderNos.length - failed.length} marked billed, ${failed.length} failed. ${failed[0]}`);
+      } else {
+        toast(`${orderNos.length} ${orderNos.length === 1 ? "order" : "orders"} marked billed`);
+      }
+      setSelected([]);
+      await reload();
+    } catch (error) {
+      toast("Could not update billing status: " + (error instanceof Error ? error.message : String(error)));
+    } finally {
+      setBulkUpdating(false);
+    }
+  }
 
   function toggleExpanded(orderNo: string) {
     setExpanded((current) => current.includes(orderNo)
@@ -118,6 +165,23 @@ export default function BillingPage() {
             <option value="unbilled">Unbilled</option>
             <option value="billed">Billed</option>
           </select>
+          {selectableOrders.length > 0 && (
+            <div className="billing-bulk">
+              <label className="billing-check">
+                <input type="checkbox" checked={allSelected} disabled={bulkUpdating} onChange={toggleSelectAll} />
+                Select all unbilled
+              </label>
+              <button
+                className="btn btn-sm btn-primary"
+                disabled={visibleSelected.length === 0 || bulkUpdating}
+                onClick={bulkMarkBilled}
+              >
+                {bulkUpdating
+                  ? "Updating..."
+                  : visibleSelected.length ? `Mark ${visibleSelected.length} as billed` : "Mark as billed"}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -145,11 +209,23 @@ export default function BillingPage() {
             return (
               <section className="card billing-card" key={order.orderNo}>
                 <div className="billing-order-head">
-                  <div>
+                  <div className="billing-order-info">
+                    {order.billingStatus === "unbilled" && (
+                      <input
+                        type="checkbox"
+                        className="billing-select"
+                        aria-label={`Select ${order.orderNo}`}
+                        checked={selected.includes(order.orderNo)}
+                        disabled={bulkUpdating}
+                        onChange={() => toggleSelected(order.orderNo)}
+                      />
+                    )}
+                    <div>
                     <div className="ticket-id mono">{order.orderNo}</div>
                     <div className="ticket-title">{order.items[0].party}</div>
                     <div className="ticket-meta">
                       Dispatched {fmtDate(order.dispatchedAt)} · {order.items.length} {order.items.length === 1 ? "item" : "items"}
+                    </div>
                     </div>
                   </div>
                   <div className="billing-actions">
@@ -162,7 +238,7 @@ export default function BillingPage() {
                       <select
                         className="status-sel"
                         value={order.billingStatus}
-                        disabled={updating === order.orderNo}
+                        disabled={updating === order.orderNo || bulkUpdating}
                         onChange={(event) => confirmBillingStatusChange(order.orderNo, event.target.value === "billed" ? "billed" : "unbilled")}
                       >
                         <option value="unbilled">Unbilled</option>
